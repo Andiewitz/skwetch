@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
+import { DisableContextMenu } from "@/components/disable-context-menu";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -26,7 +27,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${jakarta.variable} ${dmSans.variable}`}>
-      <body className="min-h-screen bg-background font-sans antialiased">{children}</body>
+      <body className="min-h-screen bg-background font-sans antialiased">
+        <DisableContextMenu>{children}</DisableContextMenu>
+      </body>
     </html>
   );
 }
