@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { designService } from "@/services/design";
 import { layerService } from "@/services/layer";
-import type { Design, Layer, CreateLayer } from "@/types/database";
+import type { Design, Layer } from "@/types/database";
 import { Canvas } from "./canvas";
 import { Toolbar } from "./toolbar";
 import { LayersPanel } from "./layers-panel";
@@ -37,14 +37,26 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
   const selectedLayer = layers.find((l) => l.id === selectedLayerId) || null;
 
   const handleAddLayer = useCallback(
-    async (input: Omit<CreateLayer, "design_id">) => {
-      const layer = await layerService.create({ ...input, design_id: designId });
+    async (type: Tool) => {
+      if (type === "select") return;
+      const colors = ["#6c63ff", "#f25c54", "#4fc3f7", "#ff9800", "#66bb6a", "#e91e63"];
+      const color = colors[layers.length % colors.length];
+      const layer = await layerService.create({
+        design_id: designId,
+        name: `${type} ${layers.length + 1}`,
+        layer_type: type,
+        x: 100 + layers.length * 20,
+        y: 100 + layers.length * 20,
+        width: type === "text" ? 160 : 120,
+        height: type === "text" ? 40 : type === "line" ? 2 : 100,
+        fill_color: type === "line" ? undefined : color,
+        stroke_color: type === "line" ? color : undefined,
+      });
       setLayers((prev) => [...prev, layer]);
       setSelectedLayerId(layer.id);
       setActiveTool("select");
-      return layer;
     },
-    [designId]
+    [designId, layers.length]
   );
 
   const handleUpdateLayer = useCallback(
@@ -55,6 +67,16 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
       }
       const updated = await layerService.update(id, cleaned as any);
       setLayers((prev) => prev.map((l) => (l.id === id ? updated : l)));
+    },
+    []
+  );
+
+  const handleNodeDragStop = useCallback(
+    async (id: string, x: number, y: number) => {
+      await layerService.update(id, { x, y } as any);
+      setLayers((prev) =>
+        prev.map((l) => (l.id === id ? { ...l, x, y } : l))
+      );
     },
     []
   );
@@ -78,13 +100,11 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
       const newLayers = [...layers];
       [newLayers[idx], newLayers[swapIdx]] = [newLayers[swapIdx], newLayers[idx]];
 
-      // Update z_index for both
       for (let i = 0; i < newLayers.length; i++) {
         newLayers[i] = { ...newLayers[i], z_index: i };
       }
       setLayers(newLayers);
 
-      // Persist in background
       const swapped = layers[idx];
       const target = layers[swapIdx];
       layerService.update(swapped.id, { z_index: swapIdx });
@@ -129,7 +149,15 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
       </div>
 
       {/* Toolbar */}
-      <Toolbar activeTool={activeTool} onToolChange={setActiveTool} />
+      <Toolbar
+        activeTool={activeTool}
+        onToolChange={(tool) => {
+          setActiveTool(tool);
+          if (tool !== "select") {
+            handleAddLayer(tool);
+          }
+        }}
+      />
 
       {/* Main area */}
       <div className="flex flex-1 overflow-hidden">
@@ -146,13 +174,10 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
 
         {/* Canvas */}
         <Canvas
-          design={design}
           layers={layers}
           selectedLayerId={selectedLayerId}
-          activeTool={activeTool}
           onSelectLayer={setSelectedLayerId}
-          onAddLayer={handleAddLayer}
-          onUpdateLayer={handleUpdateLayer}
+          onNodeDragStop={handleNodeDragStop}
         />
 
         {/* Properties panel */}
