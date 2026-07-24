@@ -266,8 +266,7 @@ export function Canvas({
             if (!layer.visible) return null;
 
             const isSelected = layer.id === selectedLayerId;
-            const commonProps = {
-              key: layer.id,
+            const layerProps = {
               opacity: layer.opacity,
               transform: `rotate(${layer.rotation}, ${layer.x + layer.width / 2}, ${layer.y + layer.height / 2})`,
             };
@@ -341,7 +340,7 @@ export function Canvas({
             }
 
             return (
-              <g {...commonProps}>
+              <g key={layer.id} {...layerProps}>
                 {element}
                 {isSelected && (
                   <rect
