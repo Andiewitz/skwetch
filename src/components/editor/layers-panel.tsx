@@ -55,7 +55,7 @@ export function LayersPanel({
             </p>
           </div>
         ) : (
-          <div className="py-1">
+          <div className="py-1 stagger-children">
             {sorted.map((layer) => {
               const Icon = layerIcons[layer.layer_type] || Square;
               const isSelected = layer.id === selectedId;
@@ -64,16 +64,16 @@ export function LayersPanel({
                 <div
                   key={layer.id}
                   onClick={() => onSelect(layer.id)}
-                  className={`group flex items-center gap-2 px-3 py-1.5 cursor-pointer transition-colors ${
+                  className={`group flex items-center gap-2 px-3 py-1.5 cursor-pointer transition-all duration-150 ${
                     isSelected
                       ? "bg-[#3a3a3a] text-foreground"
                       : "text-muted-foreground hover:bg-[#2c2c2c] hover:text-foreground"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <Icon className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${isSelected ? "scale-110" : ""}`} />
                   <span className="flex-1 truncate text-xs">{layer.name}</span>
 
-                  <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100">
+                  <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

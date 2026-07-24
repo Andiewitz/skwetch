@@ -110,12 +110,12 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
   }
 
   return (
-    <div className="flex h-screen flex-col bg-background">
+    <div className="flex h-screen flex-col bg-background animate-fade-in">
       {/* Top bar */}
-      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-border bg-[#252525] px-3">
+      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-border bg-[#252525] px-3 animate-fade-in">
         <button
           onClick={onBack}
-          className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-[#3a3a3a] hover:text-foreground"
+          className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-all duration-150 hover:bg-[#3a3a3a] hover:text-foreground active:scale-90"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
         </button>
@@ -134,13 +134,15 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
       {/* Main area */}
       <div className="flex flex-1 overflow-hidden">
         {/* Layers panel */}
-        <LayersPanel
-          layers={layers}
-          selectedId={selectedLayerId}
-          onSelect={setSelectedLayerId}
-          onDelete={handleDeleteLayer}
-          onReorder={handleReorder}
-        />
+        <div className="animate-slide-in-left">
+          <LayersPanel
+            layers={layers}
+            selectedId={selectedLayerId}
+            onSelect={setSelectedLayerId}
+            onDelete={handleDeleteLayer}
+            onReorder={handleReorder}
+          />
+        </div>
 
         {/* Canvas */}
         <Canvas
@@ -154,14 +156,16 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
         />
 
         {/* Properties panel */}
-        <PropertiesPanel
-          layer={selectedLayer}
-          onUpdate={(updates) => {
-            if (selectedLayerId) {
-              handleUpdateLayer(selectedLayerId, updates);
-            }
-          }}
-        />
+        <div className="animate-slide-in-right">
+          <PropertiesPanel
+            layer={selectedLayer}
+            onUpdate={(updates) => {
+              if (selectedLayerId) {
+                handleUpdateLayer(selectedLayerId, updates);
+              }
+            }}
+          />
+        </div>
       </div>
     </div>
   );

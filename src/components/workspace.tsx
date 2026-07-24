@@ -304,7 +304,7 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
           {/* Projects grid */}
           <div className="p-6">
             {!selectedWs ? (
-              <div className="flex flex-col items-center justify-center py-20 text-center">
+              <div className="flex flex-col items-center justify-center py-20 text-center animate-fade-in-up">
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#2c2c2c]">
                   <FolderKanban className="h-8 w-8 text-muted-foreground" />
                 </div>
@@ -312,7 +312,7 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
                 <p className="text-xs text-muted-foreground">Create a workspace from the sidebar.</p>
               </div>
             ) : projects.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 text-center">
+              <div className="flex flex-col items-center justify-center py-20 text-center animate-fade-in-up">
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#2c2c2c]">
                   <Plus className="h-8 w-8 text-muted-foreground" />
                 </div>
@@ -320,7 +320,7 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
                 <p className="mb-4 text-xs text-muted-foreground">Create your first project to start designing.</p>
                 <button
                   onClick={() => setCreateProjectOpen(true)}
-                  className="rounded-lg bg-[#6c63ff] px-4 py-2 text-xs font-medium text-white hover:bg-[#5a54e6]"
+                  className="rounded-lg bg-[#6c63ff] px-4 py-2 text-xs font-medium text-white hover:bg-[#5a54e6] transition-all duration-150 active:scale-95"
                 >
                   New project
                 </button>
@@ -338,7 +338,7 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
                     <Plus className="h-3 w-3" /> New project
                   </button>
                 </div>
-                <div className={`grid gap-4 ${
+                <div className={`grid gap-4 stagger-children ${
                   viewMode === "grid" ? "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5" : "grid-cols-1"
                 }`}>
                   {projects.map((project, i) => {
@@ -347,10 +347,10 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
                     const projectDesigns = designs[project.id] || [];
 
                     return (
-                      <div key={project.id} className="group rounded-lg border border-border bg-card transition-colors hover:bg-[#333]">
+                      <div key={project.id} className="group rounded-lg border border-border bg-card transition-all duration-200 hover:bg-[#333] hover:scale-[1.02] hover:shadow-lg hover:shadow-black/20">
                         {/* Thumbnail */}
                         <div
-                          className="relative h-[140px] w-full rounded-t-lg cursor-pointer"
+                          className="relative h-[140px] w-full rounded-t-lg cursor-pointer overflow-hidden"
                           style={{ backgroundColor: color + "18" }}
                           onClick={() => {
                             if (projectDesigns.length > 0) {
@@ -398,8 +398,8 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
 
       {/* Create project dialog */}
       {createProjectOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="w-full max-w-[380px] rounded-xl border border-border bg-card p-5 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-overlay-in">
+          <div className="w-full max-w-[380px] rounded-xl border border-border bg-card p-5 shadow-xl animate-scale-in">
             <h3 className="font-[family-name:var(--font-jakarta)] mb-3 text-sm font-semibold text-foreground">New project</h3>
             <input
               type="text"
@@ -408,11 +408,11 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
               onKeyDown={(e) => e.key === "Enter" && handleCreateProject()}
               placeholder="Project name"
               autoFocus
-              className="mb-4 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[#6c63ff]"
+              className="mb-4 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[#6c63ff] transition-colors"
             />
             <div className="flex justify-end gap-2">
-              <button onClick={() => setCreateProjectOpen(false)} className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">Cancel</button>
-              <button onClick={handleCreateProject} disabled={!newProjectName.trim()} className="rounded-lg bg-[#6c63ff] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#5a54e6] disabled:opacity-50">Create</button>
+              <button onClick={() => setCreateProjectOpen(false)} className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+              <button onClick={handleCreateProject} disabled={!newProjectName.trim()} className="rounded-lg bg-[#6c63ff] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#5a54e6] disabled:opacity-50 transition-all duration-150 active:scale-95">Create</button>
             </div>
           </div>
         </div>
@@ -420,8 +420,8 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
 
       {/* Create workspace dialog */}
       {createWsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="w-full max-w-[380px] rounded-xl border border-border bg-card p-5 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-overlay-in">
+          <div className="w-full max-w-[380px] rounded-xl border border-border bg-card p-5 shadow-xl animate-scale-in">
             <h3 className="font-[family-name:var(--font-jakarta)] mb-3 text-sm font-semibold text-foreground">New workspace</h3>
             <input
               type="text"
@@ -430,11 +430,11 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
               onKeyDown={(e) => e.key === "Enter" && handleCreateWorkspace()}
               placeholder="Workspace name"
               autoFocus
-              className="mb-4 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[#6c63ff]"
+              className="mb-4 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[#6c63ff] transition-colors"
             />
             <div className="flex justify-end gap-2">
-              <button onClick={() => setCreateWsOpen(false)} className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">Cancel</button>
-              <button onClick={handleCreateWorkspace} disabled={!newWsName.trim()} className="rounded-lg bg-[#6c63ff] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#5a54e6] disabled:opacity-50">Create</button>
+              <button onClick={() => setCreateWsOpen(false)} className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
+              <button onClick={handleCreateWorkspace} disabled={!newWsName.trim()} className="rounded-lg bg-[#6c63ff] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#5a54e6] disabled:opacity-50 transition-all duration-150 active:scale-95">Create</button>
             </div>
           </div>
         </div>

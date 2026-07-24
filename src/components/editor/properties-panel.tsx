@@ -79,7 +79,7 @@ export function PropertiesPanel({ layer, onUpdate }: PropertiesPanelProps) {
                 type="color"
                 value={layer.fill_color || "#6c63ff"}
                 onChange={(e) => onUpdate({ fill_color: e.target.value })}
-                className="h-6 w-6 cursor-pointer rounded border border-border bg-transparent"
+                className="h-6 w-6 cursor-pointer rounded border border-border bg-transparent transition-transform duration-150 hover:scale-110"
               />
               <span className="text-[10px] text-muted-foreground">
                 {layer.fill_color || "none"}
@@ -109,7 +109,7 @@ export function PropertiesPanel({ layer, onUpdate }: PropertiesPanelProps) {
                 step="0.01"
                 value={layer.opacity}
                 onChange={(e) => onUpdate({ opacity: parseFloat(e.target.value) })}
-                className="flex-1 accent-[#6c63ff]"
+                className="flex-1 accent-[#6c63ff] transition-all duration-150"
               />
               <span className="w-8 text-right text-[10px] text-muted-foreground">
                 {Math.round(layer.opacity * 100)}%
@@ -159,7 +159,7 @@ function NumberField({
         type="number"
         value={Math.round(value * 100) / 100}
         onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
-        className={`w-full rounded border border-border bg-background px-2 py-1 text-xs text-foreground outline-none focus:border-[#6c63ff] ${
+        className={`w-full rounded border border-border bg-background px-2 py-1 text-xs text-foreground outline-none focus:border-[#6c63ff] transition-colors duration-150 ${
           small ? "py-0.5" : ""
         }`}
       />
