@@ -4,26 +4,29 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: hsl(240 5% 96%);
-  --foreground: hsl(240 6% 10%);
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(240 6% 10%);
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(240 6% 10%);
-  --primary: hsl(240 6% 10%);
-  --primary-foreground: hsl(0 0% 98%);
-  --secondary: hsl(240 5% 92%);
-  --secondary-foreground: hsl(240 6% 10%);
-  --muted: hsl(240 5% 92%);
-  --muted-foreground: hsl(240 4% 46%);
-  --accent: hsl(240 5% 92%);
-  --accent-foreground: hsl(240 6% 10%);
-  --destructive: hsl(0 84% 60%);
-  --destructive-foreground: hsl(0 0% 98%);
-  --border: hsl(240 6% 90%);
-  --input: hsl(240 6% 90%);
-  --ring: hsl(240 6% 10%);
+  --background: #1e1e1e;
+  --foreground: #e5e5e5;
+  --card: #2c2c2c;
+  --card-foreground: #e5e5e5;
+  --popover: #2c2c2c;
+  --popover-foreground: #e5e5e5;
+  --primary: #e5e5e5;
+  --primary-foreground: #1e1e1e;
+  --secondary: #2c2c2c;
+  --secondary-foreground: #e5e5e5;
+  --muted: #2c2c2c;
+  --muted-foreground: #999999;
+  --accent: #2c2c2c;
+  --accent-foreground: #e5e5e5;
+  --destructive: #f44336;
+  --destructive-foreground: #ffffff;
+  --border: #3a3a3a;
+  --input: #3a3a3a;
+  --ring: #666666;
   --radius: 0.625rem;
+  --sidebar: #252525;
+  --skeleton: #333333;
+  --card-hover: #333333;
 }
 
 @theme inline {
@@ -46,6 +49,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-skeleton: var(--skeleton);
+  --color-card-hover: var(--card-hover);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -69,3 +75,14 @@ body {
 .animate-wave-delay-0 { animation-delay: 0s; }
 .animate-wave-delay-1 { animation-delay: 0.2s; }
 .animate-wave-delay-2 { animation-delay: 0.4s; }
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, var(--skeleton) 25%, #3a3a3a 50%, var(--skeleton) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}

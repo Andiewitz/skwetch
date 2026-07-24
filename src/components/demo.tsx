@@ -12,35 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
-
-function LoadingScreen({ onComplete }: { onComplete: () => void }) {
-  useEffect(() => {
-    const timer = setTimeout(onComplete, 2000);
-    return () => clearTimeout(timer);
-  }, [onComplete]);
-
-  return (
-    <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-white">
-      <h1 className="mb-8 font-[family-name:var(--font-jakarta)] text-2xl font-bold tracking-tight text-foreground">
-        Skwetch
-      </h1>
-      <div className="flex space-x-2">
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className={cn(
-              "h-2 w-2 rounded-full bg-foreground animate-wave",
-              i === 0 && "animate-wave-delay-0",
-              i === 1 && "animate-wave-delay-1",
-              i === 2 && "animate-wave-delay-2",
-            )}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
+import { useState } from "react";
 
 function Onboarding({ onComplete }: { onComplete: () => void }) {
   const [step, setStep] = useState(1);
@@ -50,25 +22,25 @@ function Onboarding({ onComplete }: { onComplete: () => void }) {
       title: "Welcome to Skwetch",
       description:
         "A clean workspace to design, plan, and ship your projects — all in one place.",
-      image: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=382&h=216&fit=crop",
+      color: "#6c63ff",
     },
     {
       title: "Organize Your Work",
       description:
         "Track projects, manage tasks, and collaborate with your team effortlessly.",
-      image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=382&h=216&fit=crop",
+      color: "#ff6f61",
     },
     {
       title: "Ship Faster",
       description:
         "Streamlined workflows help you move from idea to launch without the friction.",
-      image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=382&h=216&fit=crop",
+      color: "#4fc3f7",
     },
     {
       title: "You're All Set",
       description:
         "Dive into your dashboard and start building something great today.",
-      image: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=382&h=216&fit=crop",
+      color: "#66bb6a",
     },
   ];
 
@@ -87,19 +59,19 @@ function Onboarding({ onComplete }: { onComplete: () => void }) {
         if (!open) onComplete();
       }}
     >
-      <DialogContent className="gap-0 border-border p-0 sm:max-w-[420px] sm:rounded-2xl [&>button:last-child]:text-white">
-        <div className="p-2">
-          <img
-            className="w-full rounded-xl object-cover"
-            src={stepContent[step - 1].image}
-            width={382}
-            height={216}
-            alt="illustration"
+      <DialogContent className="gap-0 border-border bg-card p-0 sm:max-w-[420px] sm:rounded-2xl">
+        <div
+          className="flex h-[200px] items-center justify-center rounded-t-2xl"
+          style={{ backgroundColor: stepContent[step - 1].color + "22" }}
+        >
+          <div
+            className="h-16 w-16 rounded-2xl"
+            style={{ backgroundColor: stepContent[step - 1].color + "44" }}
           />
         </div>
-        <div className="space-y-6 px-6 pb-6 pt-2">
+        <div className="space-y-6 px-6 pb-6 pt-4">
           <DialogHeader>
-            <DialogTitle className="font-[family-name:var(--font-jakarta)] text-lg">
+            <DialogTitle className="font-[family-name:var(--font-jakarta)] text-lg text-foreground">
               {stepContent[step - 1].title}
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">
@@ -113,19 +85,27 @@ function Onboarding({ onComplete }: { onComplete: () => void }) {
                   key={index}
                   className={cn(
                     "h-1.5 w-1.5 rounded-full transition-colors",
-                    index + 1 === step ? "bg-foreground" : "bg-border",
+                    index + 1 === step ? "bg-foreground" : "bg-border"
                   )}
                 />
               ))}
             </div>
             <DialogFooter>
               <DialogClose asChild>
-                <Button type="button" variant="ghost" className="text-muted-foreground">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="text-muted-foreground"
+                >
                   Skip
                 </Button>
               </DialogClose>
               {step < totalSteps ? (
-                <Button className="group bg-foreground text-primary-foreground hover:bg-foreground/90" type="button" onClick={handleContinue}>
+                <Button
+                  className="group bg-foreground text-primary-foreground hover:bg-foreground/90"
+                  type="button"
+                  onClick={handleContinue}
+                >
                   Continue
                   <ArrowRight
                     className="-me-1 ms-2 opacity-60 transition-transform group-hover:translate-x-0.5"
@@ -136,7 +116,10 @@ function Onboarding({ onComplete }: { onComplete: () => void }) {
                 </Button>
               ) : (
                 <DialogClose asChild>
-                  <Button type="button" className="bg-foreground text-primary-foreground hover:bg-foreground/90">
+                  <Button
+                    type="button"
+                    className="bg-foreground text-primary-foreground hover:bg-foreground/90"
+                  >
                     Get Started
                   </Button>
                 </DialogClose>
@@ -149,17 +132,6 @@ function Onboarding({ onComplete }: { onComplete: () => void }) {
   );
 }
 
-export function Component() {
-  const [loading, setLoading] = useState(true);
-  const [showOnboarding, setShowOnboarding] = useState(true);
-
-  if (loading) {
-    return <LoadingScreen onComplete={() => setLoading(false)} />;
-  }
-
-  if (showOnboarding) {
-    return <Onboarding onComplete={() => setShowOnboarding(false)} />;
-  }
-
-  return null;
+export function Component({ onComplete }: { onComplete: () => void }) {
+  return <Onboarding onComplete={onComplete} />;
 }
