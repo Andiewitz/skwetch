@@ -583,10 +583,21 @@ export function Canvas({
         onCopyLayer(selectedLayerId);
         onDeleteLayer(selectedLayerId);
       }
+      if (e.key === "e" && (e.ctrlKey || e.metaKey) && e.shiftKey) {
+        e.preventDefault();
+        const fabric = fabricRef.current;
+        if (!fabric) return;
+        const layer = layers.find((l) => l.id === selectedLayerId);
+        if (layer && layer.layer_type === "rectangle" && layer.fill_color === "#ffffff") {
+          import("@/lib/export").then(({ exportPageAs }) => {
+            exportPageAs(layer, fabric, layers, "png");
+          });
+        }
+      }
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [selectedLayerId, onDeleteLayer, onDuplicateLayer, onCopyLayer, onPasteLayer]);
+  }, [selectedLayerId, onDeleteLayer, onDuplicateLayer, onCopyLayer, onPasteLayer, layers]);
 
   // Build context menu items
   const contextMenuItems: ContextMenuItem[] = [];
@@ -671,12 +682,23 @@ export function Canvas({
             {
               label: "Export as PNG",
               icon: <Download className="w-3.5 h-3.5" />,
+              shortcut: "Ctrl+Shift+E",
               action: () => {
-                const fabricRef = (window as any).__fabricCanvas;
-                const fabric = fabricRef?.current;
-                if (!fabric || !layer) return;
-                import("@/lib/export").then(({ exportPageAsPNG }) => {
-                  exportPageAsPNG(layer, fabric);
+                const fabricInst = (window as any).__fabricCanvas?.current;
+                if (!fabricInst || !layer) return;
+                import("@/lib/export").then(({ exportPageAs }) => {
+                  exportPageAs(layer, fabricInst, layers, "png");
+                });
+              },
+            },
+            {
+              label: "Export as JPEG",
+              icon: <Download className="w-3.5 h-3.5" />,
+              action: () => {
+                const fabricInst = (window as any).__fabricCanvas?.current;
+                if (!fabricInst || !layer) return;
+                import("@/lib/export").then(({ exportPageAs }) => {
+                  exportPageAs(layer, fabricInst, layers, "jpeg");
                 });
               },
             },
@@ -684,11 +706,10 @@ export function Canvas({
               label: "Export All Pages",
               icon: <Download className="w-3.5 h-3.5" />,
               action: () => {
-                const fabricRef = (window as any).__fabricCanvas;
-                const fabric = fabricRef?.current;
-                if (!fabric) return;
-                import("@/lib/export").then(({ exportAllPagesAsPNG }) => {
-                  exportAllPagesAsPNG(layers, fabric);
+                const fabricInst = (window as any).__fabricCanvas?.current;
+                if (!fabricInst) return;
+                import("@/lib/export").then(({ exportAllPagesAs }) => {
+                  exportAllPagesAs(layers, fabricInst, "png");
                 });
               },
             },

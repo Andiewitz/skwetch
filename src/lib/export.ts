@@ -1,78 +1,94 @@
 import { invoke } from "@tauri-apps/api/core";
-import { Canvas as FabricCanvas } from "fabric";
+import { Canvas as FabricCanvas, util, FabricObject } from "fabric";
 import type { Layer } from "@/types/database";
 
-export function exportPageAsPNG(
+function sanitizeFilename(name: string): string {
+  return name.replace(/[<>:"/\\|?*]/g, "_").replace(/\s+/g, "_");
+}
+
+async function exportSinglePage(
   page: Layer,
   fabric: FabricCanvas,
+  allLayers: Layer[],
+  format: "png" | "jpeg",
   scale: number = 2
-): void {
-  renderPage(fabric, page, scale).then((dataUrl) => {
-    const filename = `${sanitizeFilename(page.name)}.png`;
-    invoke("save_png", { dataUrl, suggestedName: filename }).catch((err) => {
+): Promise<void> {
+  const childLayers = findChildLayers(page, allLayers);
+  const childIds = new Set(childLayers.map((l) => l.id));
+
+  const childObjects = fabric.getObjects().filter((obj) => obj.id && childIds.has(obj.id));
+
+  const serializedObjects = childObjects.map((obj) => {
+    const s = obj.toObject(["id"]) as Record<string, unknown>;
+    const left = (s.left as number) ?? 0;
+    const top = (s.top as number) ?? 0;
+    const pageX = page.x ?? 0;
+    const pageY = page.y ?? 0;
+    return {
+      ...s,
+      left: left - pageX,
+      top: top - pageY,
+    };
+  });
+
+  const el = document.createElement("canvas");
+  const offscreen = new FabricCanvas(el, {
+    width: page.width,
+    height: page.height,
+    backgroundColor: "#ffffff",
+    renderOnAddRemove: false,
+  });
+
+  try {
+    const enlivened = await util.enlivenObjects(serializedObjects);
+    offscreen.add(...(enlivened as FabricObject[]));
+    offscreen.renderAll();
+
+    const dataUrl = offscreen.toDataURL({
+      format,
+      multiplier: scale,
+      ...(format === "jpeg" && { quality: 0.92 }),
+    });
+
+    const ext = format === "png" ? "png" : "jpg";
+    const filename = `${sanitizeFilename(page.name)}.${ext}`;
+    const cmd = format === "png" ? "save_png" : "save_jpeg";
+
+    await invoke(cmd, { dataUrl, suggestedName: filename }).catch((err) => {
       if (err !== "Save cancelled") {
         console.error("Export failed:", err);
       }
     });
-  });
+  } finally {
+    offscreen.dispose();
+  }
 }
 
-export function exportAllPagesAsPNG(
+export async function exportPageAs(
+  page: Layer,
+  fabric: FabricCanvas,
+  allLayers: Layer[],
+  format: "png" | "jpeg",
+  scale: number = 2
+): Promise<void> {
+  await exportSinglePage(page, fabric, allLayers, format, scale);
+}
+
+export async function exportAllPagesAs(
   layers: Layer[],
   fabric: FabricCanvas,
+  format: "png" | "jpeg",
   scale: number = 2
-): void {
+): Promise<void> {
   const pages = getPageLayers(layers);
   if (pages.length === 0) {
-    alert("No pages found. Add a page first using the Pages menu.");
+    alert("No pages to export.");
     return;
   }
 
-  pages.forEach((page, i) => {
-    setTimeout(() => {
-      renderPage(fabric, page, scale).then((dataUrl) => {
-        const filename = `${sanitizeFilename(page.name)}.png`;
-        invoke("save_png", { dataUrl, suggestedName: filename }).catch((err) => {
-          if (err !== "Save cancelled") {
-            console.error("Export failed:", err);
-          }
-        });
-      });
-    }, i * 500);
-  });
-}
-
-function renderPage(
-  fabric: FabricCanvas,
-  page: Layer,
-  scale: number
-): Promise<string> {
-  return new Promise((resolve) => {
-    // Render the full canvas to a raw HTMLCanvasElement at high res
-    const srcCanvas = fabric.toCanvasElement(scale);
-    const ctx = srcCanvas.getContext("2d")!;
-
-    // Convert page bounds from fabric coords to pixel coords in the exported image
-    const vpt = fabric.viewportTransform;
-    const zoom = fabric.getZoom();
-    const a = vpt?.[0] ?? zoom;
-    const e = vpt?.[4] ?? 0;
-    const f = vpt?.[5] ?? 0;
-
-    const px = Math.round((page.x * a + e) * scale);
-    const py = Math.round((page.y * a + f) * scale);
-    const pw = Math.round(page.width * a * scale);
-    const ph = Math.round(page.height * a * scale);
-
-    // Crop to page bounds onto a clean canvas
-    const out = document.createElement("canvas");
-    out.width = pw;
-    out.height = ph;
-    const outCtx = out.getContext("2d")!;
-    outCtx.drawImage(srcCanvas, px, py, pw, ph, 0, 0, pw, ph);
-
-    resolve(out.toDataURL("image/png"));
-  });
+  for (const page of pages) {
+    await exportSinglePage(page, fabric, layers, format, scale);
+  }
 }
 
 export function getPageLayers(layers: Layer[]): Layer[] {
@@ -97,8 +113,4 @@ export function findChildLayers(page: Layer, allLayers: Layer[]): Layer[] {
       return overlaps;
     })
     .sort((a, b) => a.z_index - b.z_index);
-}
-
-function sanitizeFilename(name: string): string {
-  return name.replace(/[<>:"/\\|?*]/g, "_").replace(/\s+/g, "_");
 }
