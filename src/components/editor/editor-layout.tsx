@@ -36,28 +36,21 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
 
   const selectedLayer = layers.find((l) => l.id === selectedLayerId) || null;
 
-  const handleAddLayer = useCallback(
-    async (type: Tool) => {
-      if (type === "select") return;
-      const colors = ["#6c63ff", "#f25c54", "#4fc3f7", "#ff9800", "#66bb6a", "#e91e63"];
-      const color = colors[layers.length % colors.length];
+  // Listen for fabric.js shape creation
+  useEffect(() => {
+    const handler = async (e: Event) => {
+      const detail = (e as CustomEvent).detail;
       const layer = await layerService.create({
         design_id: designId,
-        name: `${type} ${layers.length + 1}`,
-        layer_type: type,
-        x: 100 + layers.length * 20,
-        y: 100 + layers.length * 20,
-        width: type === "text" ? 160 : 120,
-        height: type === "text" ? 40 : type === "line" ? 2 : 100,
-        fill_color: type === "line" ? undefined : color,
-        stroke_color: type === "line" ? color : undefined,
+        ...detail,
       });
       setLayers((prev) => [...prev, layer]);
       setSelectedLayerId(layer.id);
       setActiveTool("select");
-    },
-    [designId, layers.length]
-  );
+    };
+    window.addEventListener("fabric:create-layer", handler);
+    return () => window.removeEventListener("fabric:create-layer", handler);
+  }, [designId]);
 
   const handleUpdateLayer = useCallback(
     async (id: string, updates: Partial<Layer>) => {
@@ -90,27 +83,144 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
     [selectedLayerId]
   );
 
+  const handleDuplicateLayer = useCallback(
+    async (id: string) => {
+      const original = layers.find((l) => l.id === id);
+      if (!original) return;
+      const dupe = await layerService.create({
+        design_id: designId,
+        name: `${original.name} copy`,
+        layer_type: original.layer_type,
+        x: original.x + 20,
+        y: original.y + 20,
+        width: original.width,
+        height: original.height,
+        fill_color: original.fill_color ?? undefined,
+        stroke_color: original.stroke_color ?? undefined,
+      });
+      if (original.stroke_width || original.opacity || original.rotation) {
+        await layerService.update(dupe.id, {
+          stroke_width: original.stroke_width ?? undefined,
+          opacity: original.opacity ?? undefined,
+          rotation: original.rotation ?? undefined,
+        } as any);
+      }
+      setLayers((prev) => [...prev, dupe]);
+      setSelectedLayerId(dupe.id);
+    },
+    [layers, designId]
+  );
+
+  const handleLockToggle = useCallback(
+    async (id: string, locked: boolean) => {
+      await layerService.update(id, { locked } as any);
+      setLayers((prev) =>
+        prev.map((l) => (l.id === id ? { ...l, locked } : l))
+      );
+    },
+    []
+  );
+
   const handleReorder = useCallback(
-    async (id: string, direction: "up" | "down") => {
+    async (id: string, direction: "up" | "down" | "front" | "back") => {
       const idx = layers.findIndex((l) => l.id === id);
       if (idx === -1) return;
-      const swapIdx = direction === "up" ? idx + 1 : idx - 1;
-      if (swapIdx < 0 || swapIdx >= layers.length) return;
 
-      const newLayers = [...layers];
-      [newLayers[idx], newLayers[swapIdx]] = [newLayers[swapIdx], newLayers[idx]];
+      let newLayers = [...layers];
+
+      if (direction === "front") {
+        const [moved] = newLayers.splice(idx, 1);
+        newLayers.push(moved);
+      } else if (direction === "back") {
+        const [moved] = newLayers.splice(idx, 1);
+        newLayers.unshift(moved);
+      } else {
+        const swapIdx = direction === "up" ? idx + 1 : idx - 1;
+        if (swapIdx < 0 || swapIdx >= layers.length) return;
+        [newLayers[idx], newLayers[swapIdx]] = [newLayers[swapIdx], newLayers[idx]];
+      }
 
       for (let i = 0; i < newLayers.length; i++) {
         newLayers[i] = { ...newLayers[i], z_index: i };
       }
       setLayers(newLayers);
 
-      const swapped = layers[idx];
-      const target = layers[swapIdx];
-      layerService.update(swapped.id, { z_index: swapIdx });
-      layerService.update(target.id, { z_index: idx });
+      for (const layer of newLayers) {
+        layerService.update(layer.id, { z_index: layer.z_index } as any);
+      }
     },
     [layers]
+  );
+
+  const handleCopyLayer = useCallback(
+    async (id: string) => {
+      const layer = layers.find((l) => l.id === id);
+      if (!layer) return;
+      const { id: _, created_at: __, updated_at: ___, ...rest } = layer;
+      (window as any).__skwetchClipboard = rest;
+    },
+    [layers]
+  );
+
+  const handlePasteLayer = useCallback(
+    async (x: number, y: number) => {
+      const copied = (window as any).__skwetchClipboard as Omit<Layer, "id" | "created_at" | "updated_at"> | undefined;
+      if (!copied) return;
+      const layer = await layerService.create({
+        design_id: designId,
+        name: copied.name,
+        layer_type: copied.layer_type,
+        x: x || copied.x + 20,
+        y: y || copied.y + 20,
+        width: copied.width,
+        height: copied.height,
+        fill_color: copied.fill_color ?? undefined,
+        stroke_color: copied.stroke_color ?? undefined,
+      });
+      setLayers((prev) => [...prev, layer]);
+      setSelectedLayerId(layer.id);
+    },
+    [designId]
+  );
+
+  const handleAddPage = useCallback(
+    async (width: number, height: number, name: string) => {
+      const layer = await layerService.create({
+        design_id: designId,
+        name,
+        layer_type: "rectangle",
+        x: 0,
+        y: 0,
+        width,
+        height,
+        fill_color: "#ffffff",
+      });
+      setLayers((prev) => [...prev, layer]);
+      setSelectedLayerId(layer.id);
+    },
+    [designId]
+  );
+
+  const handleAddShape = useCallback(
+    async (type: string, x: number, y: number) => {
+      const colors = ["#6c63ff", "#f25c54", "#4fc3f7", "#ff9800", "#66bb6a", "#e91e63"];
+      const color = colors[layers.length % colors.length];
+      const name = `${type} ${layers.length + 1}`;
+      const layer = await layerService.create({
+        design_id: designId,
+        name,
+        layer_type: type,
+        x,
+        y,
+        width: type === "text" ? 160 : 120,
+        height: type === "text" ? 40 : 100,
+        fill_color: color,
+      });
+      setLayers((prev) => [...prev, layer]);
+      setSelectedLayerId(layer.id);
+      setActiveTool("select");
+    },
+    [layers.length, designId]
   );
 
   if (loading || !design) {
@@ -151,12 +261,8 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
       {/* Toolbar */}
       <Toolbar
         activeTool={activeTool}
-        onToolChange={(tool) => {
-          setActiveTool(tool);
-          if (tool !== "select") {
-            handleAddLayer(tool);
-          }
-        }}
+        onToolChange={setActiveTool}
+        onAddPage={handleAddPage}
       />
 
       {/* Main area */}
@@ -176,8 +282,17 @@ export function EditorView({ designId, onBack }: EditorViewProps) {
         <Canvas
           layers={layers}
           selectedLayerId={selectedLayerId}
+          activeTool={activeTool}
           onSelectLayer={setSelectedLayerId}
-          onNodeDragStop={handleNodeDragStop}
+          onLayerCreated={() => {}}
+          onObjectMoved={handleNodeDragStop}
+          onDeleteLayer={handleDeleteLayer}
+          onDuplicateLayer={handleDuplicateLayer}
+          onReorder={handleReorder}
+          onLockToggle={handleLockToggle}
+          onCopyLayer={handleCopyLayer}
+          onPasteLayer={handlePasteLayer}
+          onAddShape={handleAddShape}
         />
 
         {/* Properties panel */}

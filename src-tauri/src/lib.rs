@@ -8,6 +8,30 @@ use commands::design_commands::*;
 use commands::layer_commands::*;
 use db::Database;
 use std::path::PathBuf;
+use base64::Engine;
+
+#[tauri::command]
+fn save_png(data_url: String, suggested_name: String) -> Result<String, String> {
+    let base64_data = data_url
+        .split(",")
+        .nth(1)
+        .ok_or("Invalid data URL")?;
+
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(base64_data)
+        .map_err(|e| format!("Base64 decode error: {}", e))?;
+
+    let dialog = rfd::FileDialog::new()
+        .set_title("Save PNG")
+        .add_filter("PNG Image", &["png"])
+        .set_file_name(&suggested_name);
+
+    let path = dialog.save_file().ok_or("Save cancelled")?;
+
+    std::fs::write(&path, &bytes).map_err(|e| format!("Write error: {}", e))?;
+
+    Ok(path.to_string_lossy().to_string())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -36,6 +60,7 @@ pub fn run() {
             get_layer,
             update_layer,
             delete_layer,
+            save_png,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

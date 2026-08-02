@@ -20,7 +20,10 @@ import {
   Grid3X3,
   List,
   ChevronDown,
+  LayoutGrid,
 } from "lucide-react";
+import { PagesDialog } from "./pages-dialog";
+import type { PagePreset } from "@/lib/page-presets";
 
 interface WorkspaceViewProps {
   onOpenDesign: (designId: string) => void;
@@ -38,6 +41,8 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [loading, setLoading] = useState(true);
   const [teamOpen, setTeamOpen] = useState(true);
+  const [pagesDialogOpen, setPagesDialogOpen] = useState(false);
+  const [pendingProjectId, setPendingProjectId] = useState<string | null>(null);
 
   const loadWorkspaces = useCallback(async () => {
     try {
@@ -88,11 +93,13 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
     }
   };
 
-  const handleCreateDesign = async (projectId: string) => {
+  const handleCreateDesign = async (projectId: string, preset?: PagePreset) => {
     try {
       const d = await designService.create({
         project_id: projectId,
-        name: "Untitled design",
+        name: preset ? preset.name : "Untitled design",
+        width: preset?.width,
+        height: preset?.height,
       });
       onOpenDesign(d.id);
     } catch (e) {
@@ -356,7 +363,8 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
                             if (projectDesigns.length > 0) {
                               onOpenDesign(projectDesigns[0].id);
                             } else {
-                              handleCreateDesign(project.id);
+                              setPendingProjectId(project.id);
+                              setPagesDialogOpen(true);
                             }
                           }}
                         >
@@ -379,12 +387,25 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
                               Edited {new Date(project.updated_at).toLocaleDateString()}
                             </p>
                           </div>
-                          <button
-                            onClick={() => handleDeleteProject(project.id)}
-                            className="ml-2 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-red-400"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPendingProjectId(project.id);
+                                setPagesDialogOpen(true);
+                              }}
+                              className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-opacity"
+                              title="New design"
+                            >
+                              <LayoutGrid className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteProject(project.id)}
+                              className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-red-400 transition-opacity"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -438,6 +459,20 @@ export function WorkspaceView({ onOpenDesign }: WorkspaceViewProps) {
             </div>
           </div>
         </div>
+      )}
+      {/* Pages dialog */}
+      {pagesDialogOpen && pendingProjectId && (
+        <PagesDialog
+          onSelect={(preset) => {
+            handleCreateDesign(pendingProjectId, preset);
+            setPagesDialogOpen(false);
+            setPendingProjectId(null);
+          }}
+          onClose={() => {
+            setPagesDialogOpen(false);
+            setPendingProjectId(null);
+          }}
+        />
       )}
     </div>
   );
