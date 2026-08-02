@@ -13,28 +13,38 @@ async function exportSinglePage(
   format: "png" | "jpeg",
   scale: number = 2
 ): Promise<void> {
-  const childLayers = findChildLayers(page, allLayers);
+  const childLayers = findPageChildren(page, allLayers);
   const childIds = new Set(childLayers.map((l) => l.id));
 
   const childObjects = fabric.getObjects().filter((obj) => obj.id && childIds.has(obj.id));
+
+  const bounds = [page, ...childLayers].reduce(
+    (acc, l) => ({
+      minX: Math.min(acc.minX, l.x),
+      minY: Math.min(acc.minY, l.y),
+      maxX: Math.max(acc.maxX, l.x + l.width),
+      maxY: Math.max(acc.maxY, l.y + l.height),
+    }),
+    { minX: page.x, minY: page.y, maxX: page.x + page.width, maxY: page.y + page.height }
+  );
+  const originX = bounds.minX;
+  const originY = bounds.minY;
 
   const serializedObjects = childObjects.map((obj) => {
     const s = obj.toObject(["id"]) as Record<string, unknown>;
     const left = (s.left as number) ?? 0;
     const top = (s.top as number) ?? 0;
-    const pageX = page.x ?? 0;
-    const pageY = page.y ?? 0;
     return {
       ...s,
-      left: left - pageX,
-      top: top - pageY,
+      left: left - originX,
+      top: top - originY,
     };
   });
 
   const el = document.createElement("canvas");
   const offscreen = new FabricCanvas(el, {
-    width: page.width,
-    height: page.height,
+    width: Math.max(1, Math.round(bounds.maxX - bounds.minX)),
+    height: Math.max(1, Math.round(bounds.maxY - bounds.minY)),
     backgroundColor: "#ffffff",
     renderOnAddRemove: false,
   });
@@ -111,6 +121,17 @@ export function findChildLayers(page: Layer, allLayers: Layer[]): Layer[] {
         l.x < pageRight && l.x + l.width > page.x &&
         l.y < pageBottom && l.y + l.height > page.y;
       return overlaps;
+    })
+    .sort((a, b) => a.z_index - b.z_index);
+}
+
+export function findPageChildren(page: Layer, allLayers: Layer[]): Layer[] {
+  return allLayers
+    .filter((l) => {
+      if (l.id === page.id) return false;
+      if (!l.visible) return false;
+      if (l.layer_type === "rectangle" && l.fill_color === "#ffffff") return false;
+      return l.z_index > page.z_index;
     })
     .sort((a, b) => a.z_index - b.z_index);
 }
